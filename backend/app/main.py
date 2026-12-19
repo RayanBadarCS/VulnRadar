@@ -1,0 +1,66 @@
+from __future__ import annotations
+import html, json, os, sqlite3, uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+from .scanner import assess, TargetError
+
+DB = Path(os.getenv("VULNRADAR_DB", Path(__file__).resolve().parents[1] / "vulnradar.db"))
+app = FastAPI(title="VulnRadar", version="1.0.0", description="Safe, evidence-led web assessment for authorized targets.")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["*"], allow_headers=["*"])
+
+def connect():
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE IF NOT EXISTS scans (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, target TEXT NOT NULL, result TEXT NOT NULL)")
+    return con
+
+class ScanRequest(BaseModel):
+    target: str = Field(min_length=8, max_length=2048)
+    lab_allowlist: list[str] = Field(default_factory=list, max_length=10)
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "name": "VulnRadar", "version": "1.0.0"}
+
+@app.post("/api/scans")
+def create_scan(req: ScanRequest):
+    try:
+        result = assess(req.target, req.lab_allowlist)
+    except TargetError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"Assessment could not complete: {type(e).__name__}: {str(e)[:180]}")
+    scan_id, created = str(uuid.uuid4()), datetime.now(timezone.utc).isoformat()
+    with connect() as con:
+        con.execute("INSERT INTO scans VALUES (?,?,?,?)", (scan_id, created, req.target, json.dumps(result)))
+    return {"id": scan_id, "created_at": created, **result}
+
+@app.get("/api/scans")
+def list_scans():
+    with connect() as con:
+        rows = con.execute("SELECT id,created_at,target,result FROM scans ORDER BY created_at DESC LIMIT 100").fetchall()
+    output = []
+    for row in rows:
+        data = json.loads(row["result"])
+        output.append({"id": row["id"], "created_at": row["created_at"], "target": row["target"], "summary": data["summary"], "severity_counts": data["severity_counts"], "status_code": data["status_code"]})
+    return output
+
+@app.get("/api/scans/{scan_id}")
+def get_scan(scan_id: str):
+    with connect() as con:
+        row = con.execute("SELECT * FROM scans WHERE id=?", (scan_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Scan not found")
+    return {"id": row["id"], "created_at": row["created_at"], **json.loads(row["result"])}
+
+@app.get("/api/scans/{scan_id}/report", response_class=HTMLResponse)
+def report(scan_id: str):
+    data = get_scan(scan_id)
+    rows = "".join(f"<tr><td>{html.escape(x['severity'])}</td><td>{html.escape(x['title'])}<br><small>{html.escape(x['check_id'])} · {html.escape(x['confidence'])} confidence</small></td><td><code>{html.escape(x['url'])}</code><br>{html.escape(x['evidence'])}</td><td>{html.escape(x['remediation'])}</td></tr>" for x in data["findings"])
+    counts = html.escape(json.dumps(data["severity_counts"]))
+    return f"<!doctype html><html><head><meta charset=utf-8><title>VulnRadar report</title><style>body{{font:15px system-ui;max-width:1100px;margin:40px auto;color:#18212b}}h1{{color:#087e78}}table{{border-collapse:collapse;width:100%}}td,th{{padding:12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}}th{{background:#edf5f3}}small{{color:#677}}</style></head><body><h1>VulnRadar assessment report</h1><p>Target: <b>{html.escape(data['target'])}</b><br>Completed: {html.escape(data['created_at'])} · HTTP {data['status_code']} · {data['requests_made']} requests · {data['elapsed_ms']} ms</p><h2>Summary</h2><p>{data['summary']['total']} findings · risk score {data['summary']['risk_score']}/100 · {counts}</p><h2>Findings</h2><table><thead><tr><th>Severity</th><th>Finding</th><th>Evidence</th><th>Remediation</th></tr></thead><tbody>{rows or '<tr><td colspan=4>No findings from enabled checks.</td></tr>'}</tbody></table><p><small>Indicators require analyst validation and apply only to the checks listed in this report.</small></p></body></html>"
+

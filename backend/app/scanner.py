@@ -1,0 +1,115 @@
+"""Safe, deliberately small HTTP assessment checks inspired by Nuclei and Nikto."""
+from __future__ import annotations
+
+import ipaddress
+import socket
+import time
+from dataclasses import dataclass
+from urllib.parse import urlparse, urljoin
+
+import httpx
+
+PATHS = ["/.env", "/.git/HEAD", "/server-status", "/phpinfo.php", "/backup.zip", "/robots.txt", "/.well-known/security.txt"]
+
+
+class TargetError(ValueError):
+    pass
+
+
+def validate_target(raw: str, allowed_hosts: list[str] | None = None) -> str:
+    raw = raw.strip()
+    parsed = urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+        raise TargetError("Enter a full http:// or https:// URL without credentials.")
+    host = parsed.hostname.rstrip(".").lower()
+    try:
+        addresses = {ipaddress.ip_address(host)}
+    except ValueError:
+        try:
+            addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)}
+        except (OSError, ValueError):
+            raise TargetError("The target hostname could not be resolved.")
+    private = any(not addr.is_global for addr in addresses)
+    allow = {h.strip().lower().rstrip(".") for h in (allowed_hosts or []) if h.strip()}
+    if private and host not in allow:
+        raise TargetError("Private, loopback, and link-local targets require that exact hostname in the lab allowlist.")
+    if host in {"localhost", "localhost.localdomain"} and host not in allow:
+        raise TargetError("Local targets require that exact hostname in the lab allowlist.")
+    return raw
+
+
+def finding(check_id: str, title: str, severity: str, confidence: str, url: str, evidence: str, remediation: str, source: str = "") -> dict:
+    return {"check_id": check_id, "title": title, "severity": severity, "confidence": confidence, "url": url, "evidence": evidence[:700], "remediation": remediation, "reference": source}
+
+
+def assess(url: str, allowed_hosts: list[str] | None = None) -> dict:
+    url = validate_target(url, allowed_hosts)
+    started = time.perf_counter()
+    findings: list[dict] = []
+    requests_made = 0
+    timeout = httpx.Timeout(5.0, connect=3.0)
+    with httpx.Client(timeout=timeout, follow_redirects=False, verify=True, headers={"User-Agent": "VulnRadar/1.0 (course security assessment; contact: project team)"}) as client:
+        response = client.get(url)
+        requests_made += 1
+        final = str(response.url)
+        headers = {k.lower(): v for k, v in response.headers.items()}
+        body = response.text[:250_000]
+
+        # Nuclei-inspired: explicit, evidence-backed passive checks.
+        required = [
+            ("HDR-CSP", "Content-Security-Policy", "MEDIUM", "Add a restrictive Content-Security-Policy tailored to the application."),
+            ("HDR-NOSNIFF", "X-Content-Type-Options", "LOW", "Set X-Content-Type-Options: nosniff."),
+            ("HDR-FRAME", "X-Frame-Options", "LOW", "Set frame-ancestors in Content-Security-Policy or X-Frame-Options."),
+            ("HDR-REFERRER", "Referrer-Policy", "LOW", "Set a privacy-conscious Referrer-Policy, such as strict-origin-when-cross-origin."),
+        ]
+        for cid, name, severity, fix in required:
+            if name.lower() not in headers:
+                findings.append(finding(cid, f"Missing {name}", severity, "HIGH", final, f"Response status {response.status_code}; {name} header absent.", fix, "Nuclei-inspired response check"))
+        if urlparse(final).scheme == "https" and "strict-transport-security" not in headers:
+            findings.append(finding("HDR-HSTS", "Missing Strict-Transport-Security", "MEDIUM", "HIGH", final, "HTTPS response did not include Strict-Transport-Security.", "After confirming all subdomains support HTTPS, set an appropriate Strict-Transport-Security policy.", "Nuclei-inspired response check"))
+        server = headers.get("server")
+        if server and any(ch.isdigit() for ch in server):
+            findings.append(finding("INFO-SERVER-VERSION", "Server banner discloses version details", "INFO", "MEDIUM", final, f"Server: {server[:160]}", "Suppress detailed version tokens where practical and keep the server patched.", "Nikto-inspired banner check"))
+        for cookie in response.headers.get_list("set-cookie"):
+            lower = cookie.lower()
+            name = cookie.split("=", 1)[0][:80]
+            for attr, severity, fix in [("secure", "MEDIUM", "Set Secure on cookies sent over HTTPS."), ("httponly", "LOW", "Set HttpOnly on cookies not accessed by client-side JavaScript."), ("samesite", "LOW", "Set an appropriate SameSite cookie attribute.")]:
+                if attr not in lower:
+                    findings.append(finding(f"COOKIE-{attr.upper()}", f"Cookie missing {attr.title()} attribute", severity, "HIGH", final, f"Set-Cookie name={name}; {attr} attribute absent.", fix, "Nikto-inspired cookie check"))
+
+        # Nikto-inspired safe exposure probes: fixed, small, non-mutating GET list.
+        for path in PATHS:
+            probe = urljoin(final.rstrip("/") + "/", path.lstrip("/"))
+            try:
+                r = client.get(probe)
+                requests_made += 1
+            except httpx.HTTPError:
+                continue
+            text = r.text[:12000]
+            evidence = f"HTTP {r.status_code}; content-type={r.headers.get('content-type','unknown')}; bytes={len(r.content)}"
+            if path == "/.env" and r.status_code == 200 and ("=" in text and any(k in text.lower() for k in ("secret", "password", "database_url", "api_key"))):
+                findings.append(finding("EXP-ENV", "Environment file appears publicly accessible", "CRITICAL", "HIGH", probe, evidence + "; response contains configuration-like assignments (values omitted).", "Remove the file from the web root, rotate any exposed secrets, and deny access at the server." , "Nikto-inspired safe exposure probe"))
+            elif path == "/.git/HEAD" and r.status_code == 200 and text.lstrip().startswith(("ref:", "")) and "ref:" in text:
+                findings.append(finding("EXP-GIT", "Git metadata appears publicly accessible", "HIGH", "HIGH", probe, evidence + f"; body begins {text[:100]!r}", "Move repository metadata outside the web root and deny access to .git paths.", "Nikto-inspired safe exposure probe"))
+            elif path == "/server-status" and r.status_code == 200 and ("server status" in text.lower() or "scoreboard" in text.lower()):
+                findings.append(finding("EXP-STATUS", "Server status page appears exposed", "MEDIUM", "HIGH", probe, evidence + "; status-page markers found.", "Restrict status pages to authorized administrators or localhost.", "Nikto-inspired safe exposure probe"))
+            elif path == "/phpinfo.php" and r.status_code == 200 and "phpinfo()" in text.lower():
+                findings.append(finding("EXP-PHPINFO", "PHP information page appears exposed", "MEDIUM", "HIGH", probe, evidence + "; phpinfo marker found.", "Remove diagnostic pages from production and review disclosed configuration details.", "Nikto-inspired safe exposure probe"))
+            elif path == "/backup.zip" and r.status_code == 200 and r.content.startswith(b"PK\x03\x04"):
+                findings.append(finding("EXP-BACKUP", "ZIP backup appears publicly accessible", "HIGH", "HIGH", probe, evidence + "; ZIP signature confirmed.", "Remove backups from the public document root and assess whether sensitive data was exposed.", "Nikto-inspired safe exposure probe"))
+            elif path in ("/robots.txt", "/.well-known/security.txt") and r.status_code == 200 and len(r.content) < 100_000:
+                findings.append(finding("INFO-PUBLIC-FILE", f"Public file found: {path}", "INFO", "HIGH", probe, evidence, "Review the published content to ensure it contains no sensitive information.", "Nikto-inspired safe content check"))
+            elif path not in ("/robots.txt", "/.well-known/security.txt") and r.status_code == 200 and len(r.content) < 100_000:
+                findings.append(finding("REVIEW-PATH", f"Interesting path returned HTTP 200: {path}", "INFO", "LOW", probe, evidence + "; content was not confirmed as sensitive.", "Manually verify whether this resource should be public.", "Nikto-inspired safe content check"))
+
+        # Mixed content is only meaningful when the fetched page itself is HTTPS.
+        if urlparse(final).scheme == "https":
+            import re
+            insecure = re.findall(r"(?:src|href)=[\"']http://[^\"']+", body, flags=re.I)
+            if insecure:
+                findings.append(finding("WEB-MIXED-CONTENT", "HTTPS page references insecure HTTP resources", "MEDIUM", "MEDIUM", final, f"Found {len(insecure)} HTTP resource reference(s); example: {insecure[0][:180]}", "Serve page resources over HTTPS and update hard-coded HTTP links.", "Nuclei-inspired passive HTML check"))
+
+    # Stable deduplication and severity summary.
+    unique = list({x["check_id"] + x["url"]: x for x in findings}.values())
+    counts = {s: sum(1 for x in unique if x["severity"] == s) for s in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")}
+    return {"target": url, "final_url": final, "status_code": response.status_code, "elapsed_ms": round((time.perf_counter()-started)*1000), "requests_made": requests_made, "findings": unique, "severity_counts": counts, "summary": {"total": len(unique), "risk_score": min(100, counts["CRITICAL"]*40+counts["HIGH"]*20+counts["MEDIUM"]*10+counts["LOW"]*3)}}
