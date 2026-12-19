@@ -1,7 +1,5 @@
 # VulnRadar
 
-[![VulnRadar CI](https://github.com/RayanBadarCS/VulnRadar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RayanBadarCS/VulnRadar/actions/workflows/ci.yml)
-
 VulnRadar is an original, educational web assessment app for authorized websites and isolated lab targets. Its checks are inspired by ideas found in Nuclei and Nikto; the application does not call either tool. The scanner uses bounded, read-only HTTP requests and emits evidence, confidence, severity, and remediation for each indicator.
 
 ## Features
