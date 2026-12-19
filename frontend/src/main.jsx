@@ -7,6 +7,7 @@ import './brand.css';
 import './site.css';
 import './theme.css';
 import './site-sections.css';
+import './layout-fixes.css';
 
 const API='http://localhost:8000/api';
 const colors={CRITICAL:'#df5360',HIGH:'#f08b58',MEDIUM:'#e9b949',LOW:'#55a78a',INFO:'#8095a2'};
