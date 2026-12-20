@@ -22,7 +22,7 @@ Source of truth: *PT Projects Descriptions.pdf*, Project 7 and common instructio
 - [x] Assessment results stored and organized.
 - [x] Report generation/export option.
 - [x] Tests cover successful, unsuccessful, and invalid inputs.
-- [x] Editable DOCX report and exported PDF are present under `outputs/`.
+- [ ] Final DOCX/PDF report and PPTX presentation were withdrawn at the project owner request; they are not currently present.
 - [x] Original source code and a working local application are included.
 - [x] Assessment results are stored and compared for the same target.
 
