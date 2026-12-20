@@ -1,8 +1,9 @@
 {
-  "target": "http://127.0.0.1:57496/",
-  "lab_binding": "127.0.0.1:57496",
+  "target": "http://127.0.0.1:8765/",
+  "lab_binding": "127.0.0.1:8765",
   "baseline": {
-    "id": "c3b76d7e-fa7d-44aa-a91b-7b1e69d5ba76",
+    "id": "f6ced712-616c-420f-a476-09463de1e56b",
+    "created_at": "2026-12-20T13:16:18.878178+00:00",
     "status_code": 200,
     "requests_made": 8,
     "summary": {
@@ -18,7 +19,8 @@
     }
   },
   "retest": {
-    "id": "cd487fa0-d30b-4a42-b4a5-c28d9ecfafaf",
+    "id": "2d165f79-7046-4b3b-9080-5079f85f689e",
+    "created_at": "2026-12-20T13:16:53.285828+00:00",
     "status_code": 200,
     "requests_made": 8,
     "summary": {
@@ -34,24 +36,30 @@
     }
   },
   "comparison": {
-    "resolved": 14,
-    "introduced": 0,
-    "unchanged": 0
+    "baseline_id": "f6ced712-616c-420f-a476-09463de1e56b",
+    "retest_id": "2d165f79-7046-4b3b-9080-5079f85f689e",
+    "baseline_created_at": "2026-12-20T13:16:18.878178+00:00",
+    "retest_created_at": "2026-12-20T13:16:53.285828+00:00",
+    "counts": {
+      "resolved": 14,
+      "introduced": 0,
+      "unchanged": 0
+    }
   },
   "finding_keys": [
-    "HDR-CSP|http://127.0.0.1:57496/",
-    "HDR-NOSNIFF|http://127.0.0.1:57496/",
-    "HDR-FRAME|http://127.0.0.1:57496/",
-    "HDR-REFERRER|http://127.0.0.1:57496/",
-    "COOKIE-SECURE|http://127.0.0.1:57496/",
-    "COOKIE-HTTPONLY|http://127.0.0.1:57496/",
-    "COOKIE-SAMESITE|http://127.0.0.1:57496/",
-    "EXP-ENV|http://127.0.0.1:57496/.env",
-    "EXP-GIT|http://127.0.0.1:57496/.git/HEAD",
-    "EXP-STATUS|http://127.0.0.1:57496/server-status",
-    "EXP-PHPINFO|http://127.0.0.1:57496/phpinfo.php",
-    "EXP-BACKUP|http://127.0.0.1:57496/backup.zip",
-    "INFO-PUBLIC-FILE|http://127.0.0.1:57496/robots.txt",
-    "INFO-PUBLIC-FILE|http://127.0.0.1:57496/.well-known/security.txt"
+    "HDR-CSP|http://127.0.0.1:8765/",
+    "HDR-NOSNIFF|http://127.0.0.1:8765/",
+    "HDR-FRAME|http://127.0.0.1:8765/",
+    "HDR-REFERRER|http://127.0.0.1:8765/",
+    "COOKIE-SECURE|http://127.0.0.1:8765/",
+    "COOKIE-HTTPONLY|http://127.0.0.1:8765/",
+    "COOKIE-SAMESITE|http://127.0.0.1:8765/",
+    "EXP-ENV|http://127.0.0.1:8765/.env",
+    "EXP-GIT|http://127.0.0.1:8765/.git/HEAD",
+    "EXP-STATUS|http://127.0.0.1:8765/server-status",
+    "EXP-PHPINFO|http://127.0.0.1:8765/phpinfo.php",
+    "EXP-BACKUP|http://127.0.0.1:8765/backup.zip",
+    "INFO-PUBLIC-FILE|http://127.0.0.1:8765/robots.txt",
+    "INFO-PUBLIC-FILE|http://127.0.0.1:8765/.well-known/security.txt"
   ]
 }

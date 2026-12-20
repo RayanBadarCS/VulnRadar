@@ -24,3 +24,7 @@ work/logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local evidence database generated for browser screenshots
+work/*.sqlite
+work/pytest-tmp/
