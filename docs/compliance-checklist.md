@@ -22,7 +22,7 @@ Source of truth: *PT Projects Descriptions.pdf*, Project 7 and common instructio
 - [x] Assessment results stored and organized.
 - [x] Report generation/export option.
 - [x] Tests cover successful, unsuccessful, and invalid inputs.
-- [x] Editable DOCX report and exported PDF are present under `outputs/`.
+- [ ] Final DOCX/PDF report and PPTX presentation were withdrawn at the project owner request; they are not currently present.
 - [x] Original source code and a working local application are included.
 - [x] Assessment results are stored and compared for the same target.
 
@@ -64,4 +64,4 @@ Source of truth: *PT Projects Descriptions.pdf*, Project 7 and common instructio
 
 - Latest browser-driven run: target `http://127.0.0.1:8765/`; unsafe baseline `f6ced712-616c-420f-a476-09463de1e56b` at `2026-12-20T13:16:18.878178+00:00` UTC; safe retest `2d165f79-7046-4b3b-9080-5079f85f689e` at `2026-12-20T13:16:53.285828+00:00` UTC; counts 14 findings, 14 resolved, 0 still present, 0 new.
 - Genuine browser screenshots are in `outputs/screenshots/`, including input, summary, full unsafe findings, comparison panel, and full retest results.
-- Local backend verification passed: 28 tests. Frontend production build passed (Vite reports only a bundle-size advisory). Final GitHub Actions verification is required on the pushed submission commit before PR merge.
+- Local backend verification passed: 28 tests. Frontend production build passed (Vite reports only a bundle-size advisory). GitHub Actions passed before the owner requested withdrawal of final-format documents; regenerated final submission files are pending.
