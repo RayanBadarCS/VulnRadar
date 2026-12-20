@@ -57,7 +57,7 @@ The controlled target is the bundled synthetic server at `http://127.0.0.1:8765/
 
 The same target in safe mode returned zero findings. Comparing the saved unsafe baseline with the safe retest reported 14 resolved, 0 introduced, and 0 unchanged findings. The status code was 200 for both root requests. This demonstrates repeatable detection and comparison against the fixture; it does not establish broad scanner coverage or prove any real-world remediation.
 
-The automated suite covers URL scope validation, confirmed versus unconfirmed path responses, bounded response reads, unsuccessful response handling, scan persistence, escaped HTML reports, and same-target baseline comparison. The frontend production build completed successfully. Backend and frontend CI run on the pull request; record the final CI result before submission.
+The automated suite covers URL scope validation, confirmed versus unconfirmed path responses, bounded response reads, unsuccessful response handling, scan persistence, escaped HTML reports, and same-target baseline comparison. On 20 December 2026, GitHub Actions passed all 22 backend tests and the frontend production build for this pull request. The local frontend production build also completed successfully.
 
 ## Security controls and ethical limits
 
