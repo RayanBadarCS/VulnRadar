@@ -7,7 +7,7 @@ from app.scanner import assess
 BASE = "http://127.0.0.1:8765/"
 
 
-def run_assessment(responses):
+def run_assessment(responses, base=BASE):
     seen = []
 
     def handler(request):
@@ -15,7 +15,7 @@ def run_assessment(responses):
         status, headers, body = responses.get(request.url.path, (404, {}, "not found"))
         return httpx.Response(status, headers=headers, content=body, request=request)
 
-    result = assess(BASE, ["127.0.0.1"], transport=httpx.MockTransport(handler))
+    result = assess(base, ["127.0.0.1"], transport=httpx.MockTransport(handler))
     return result, seen
 
 
@@ -84,7 +84,7 @@ def test_environment_marker_in_unrelated_html_is_not_confirmed_exposure():
 
 
 def test_https_page_reports_literal_http_resources():
-    result, _ = run_assessment({"/": (200, {}, '<img src="http://assets.example.test/logo.png">')})
+    result, _ = run_assessment({"/": (200, {}, '<img src="http://127.0.0.1:8765/logo.png">')}, "https://127.0.0.1/")
     assert "WEB-MIXED-CONTENT" in {x["check_id"] for x in result["findings"]}
 
 

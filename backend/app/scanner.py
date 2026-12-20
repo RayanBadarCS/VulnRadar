@@ -170,7 +170,6 @@ def assess(url: str, allowed_hosts: list[str] | None = None, *, transport: httpx
 
         # Mixed content is only meaningful when the fetched page itself is HTTPS.
         if urlparse(final).scheme == "https":
-            import re
             insecure = re.findall(r"(?:src|href)=[\"']http://[^\"']+", body, flags=re.I)
             if insecure:
                 findings.append(finding("WEB-MIXED-CONTENT", "HTTPS page references insecure HTTP resources", "MEDIUM", "MEDIUM", final, f"Found {len(insecure)} HTTP resource reference(s); example: {insecure[0][:180]}", "Serve page resources over HTTPS and update hard-coded HTTP links.", "Nuclei-inspired passive HTML check"))
