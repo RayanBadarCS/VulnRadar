@@ -9,6 +9,10 @@ def test_requires_scheme():
     with pytest.raises(TargetError):
         validate_target("example.com")
 
+def test_rejects_malformed_port():
+    with pytest.raises(TargetError):
+        validate_target("http://127.0.0.1:not-a-port", ["127.0.0.1"])
+
 def test_private_ip_requires_allowlist():
     with pytest.raises(TargetError):
         validate_target("http://127.0.0.1")

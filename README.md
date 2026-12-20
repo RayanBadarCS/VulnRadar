@@ -8,7 +8,7 @@ VulnRadar is an original, educational web assessment app for authorized websites
 - FastAPI backend with HTTP response analysis, common security header and cookie checks, server banner review, mixed-content review, and seven fixed safe path probes.
 - SQLite scan history and a printable HTML report per scan.
 - URL validation, request timeouts, no redirect following, capped fixed probe list, and exact-host allowlisting for private/lab addresses.
-- Tests for URL validation and private-target allowlisting.
+- Tests for target scope, response classification, body limits, persistence, reports, and baseline comparison.
 
 ## Run locally (Windows PowerShell)
 
@@ -34,11 +34,11 @@ npm run dev
 
 Open http://localhost:5173. API docs are at http://localhost:8000/docs. SQLite data is saved to `backend/vulnradar.db`.
 
-Run backend checks with `cd backend; pytest` and build the UI with `cd frontend; npm run build`.
+Run backend checks with `cd backend; python -m pytest -q` and build the UI with `cd frontend; npm ci; npm run build`. GitHub Actions runs both on pushes and pull requests.
 
 ## Lab target
 
-Only scan targets for which you have explicit authorization. Public internet targets are permitted only with authorization. Private, loopback, and link-local IP targets are denied unless the exact hostname or IP is entered in the UI lab allowlist. Use a dedicated local lab such as an instructor-approved intentionally vulnerable app. Scans use GET only, do not submit forms or mutate state, and send one initial page request plus seven fixed path requests. Keep demos inside your approved environment.
+Only scan targets for which you have explicit authorization. Private, loopback, and link-local IP targets are denied unless the exact hostname or IP is entered in the UI lab allowlist. The supplied demo fixture binds only to `127.0.0.1`; use it for the project demo and results in this repository. Scans use GET only, do not submit forms or mutate state, do not follow redirects, and send one initial page request plus seven fixed path requests. Response bodies are capped while being read.
 
 ## Current check set
 
@@ -46,4 +46,4 @@ Missing CSP, nosniff, frame protection, referrer policy, and (for HTTPS) HSTS; v
 
 ## Limitations
 
-This is a focused student project, not a replacement for a full scanner. It does not crawl links, execute JavaScript, test authentication, fuzz inputs, exploit vulnerabilities, or confirm CVEs. Findings are indicators and need context and manual validation. The initial implementation includes the required integrated app, persistent results, visualizations, and HTML report; architecture/workflow diagrams and the formal project report/presentation should be added as submission artifacts.
+This is a focused student project, not a replacement for a full scanner. It does not crawl links, execute JavaScript, test authentication, fuzz inputs, exploit vulnerabilities, or confirm CVEs. Findings are indicators and need context and manual validation. The architecture/workflow diagrams, project report, and presentation outline are in `docs/`.
