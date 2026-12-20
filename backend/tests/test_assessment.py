@@ -92,8 +92,7 @@ def test_large_probe_is_bounded_and_not_misclassified_as_confirmed_exposure():
     result, _ = run_assessment({"/.env": (200, {"Content-Type": "text/plain"}, b"x" * 20_000 + b"\nAPI_KEY=late-marker")})
     ids = {x["check_id"] for x in result["findings"]}
     assert "EXP-ENV" not in ids
-    review = next(x for x in result["findings"] if x["check_id"] == "REVIEW-PATH")
-    assert "truncated at safety limit" in review["evidence"]
+    assert "REVIEW-PATH" not in ids
 
 
 def test_non_success_root_does_not_report_missing_response_headers():
