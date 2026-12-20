@@ -4,7 +4,7 @@
 **Institution:** Namal University, Mianwali  
 **Group members:** Rayan Badar and Usman Ghani  
 **Project:** Project 7 — VulnRadar  
-**Implementation status:** Working local prototype; record final approved lab results and screenshots before submission.
+**Implementation status:** Working local prototype with a loopback-only synthetic lab, scan history, printable reports, and baseline comparison.
 
 ## Abstract
 
@@ -39,9 +39,9 @@ The system uses React, Vite, Recharts, and Lucide icons for the browser client; 
 ## Methodology and algorithms
 
 1. Parse the submitted URL and require HTTP or HTTPS, a hostname, and no embedded credentials.
-2. Resolve the hostname and deny non-global addresses by default. A private/lab target requires the exact host string in the request allowlist.
-3. Make one initial GET and seven fixed GET requests. Requests have connect/read timeouts, TLS verification, a fixed user-agent, and redirect following disabled.
-4. Compare normalized response headers against the enabled policy rules. Inspect cookie attributes independently for each `Set-Cookie` header. Only treat server version detail as a disclosure indicator when a server value contains digits.
+2. Resolve the hostname once, deny non-global addresses by default, and pin each request to the first validated address. Preserve the original HTTP Host header and TLS SNI/certificate hostname when connecting to the pinned IP. A private/lab target requires the exact host string in the request allowlist.
+3. Make one initial GET and seven fixed GET requests. Requests have connect/read timeouts, TLS verification, a fixed user-agent, redirect following disabled, and bounded response-body reads (250 KB for the page and 12 KB per probe).
+4. Compare successful page responses against the header rules; accept either `X-Frame-Options` or CSP `frame-ancestors` as frame protection. Inspect cookie attributes as semicolon-delimited attributes, not substring matches. Only treat server version detail as a disclosure indicator when a server value contains digits.
 5. Probe fixed diagnostic/exposure paths. Require content markers or a ZIP signature for higher-confidence exposure findings. A plain 200 response is only a low-confidence review note.
 6. On HTTPS pages, look for literal HTTP `src` or `href` references in the bounded HTML body.
 7. Deduplicate by check ID and affected URL. Assign the rule's severity and confidence, attach evidence and remediation, then compute the displayed prioritization score as `min(100, 40*critical + 20*high + 10*medium + 3*low)`.
@@ -53,29 +53,32 @@ The tool reports indicators, not confirmed exploitability. Severity reflects the
 
 ## Testing and experimental results
 
-Backend validation tests cover invalid schemes, missing schemes, private IP denial, and explicit lab allowlisting. A smoke scan was run against the local VulnRadar API with `127.0.0.1` explicitly allowlisted; the application made eight requests, saved the record, returned a result, and served an HTML report successfully. The React production bundle built successfully. These checks verify app operation, not vulnerability detection accuracy against a representative vulnerable target.
+The controlled target is the bundled synthetic server at `http://127.0.0.1:8765/`. It binds only to loopback and uses fabricated content; the `.env` value is explicitly synthetic. In the final browser-driven unsafe run, baseline `f6ced712-616c-420f-a476-09463de1e56b` was created at `2026-12-20T13:16:18.878178+00:00` UTC. The application made eight bounded GET requests and reported 14 indicators: 1 critical, 2 high, 4 medium, 5 low, and 2 informational. The checks found missing response protections, cookie attributes, five marker-confirmed diagnostic/configuration resources, and two public files. These are fixture outcomes, not findings about a third-party service.
 
-Before final submission, replace or supplement this paragraph with a run against an instructor-approved lab and include genuine screenshots and observed outputs. Do not claim findings that were not observed.
+The same target in safe mode returned zero findings. Retest `2d165f79-7046-4b3b-9080-5079f85f689e` was created at `2026-12-20T13:16:53.285828+00:00` UTC. Comparing it with the saved unsafe baseline reported 14 resolved, 0 introduced, and 0 unchanged findings. The status code was 200 for both root requests. This demonstrates repeatable detection and comparison against the fixture; it does not establish broad scanner coverage or prove any real-world remediation.
+
+The automated suite covers URL scope validation, private/loopback/link-local allowlisting, DNS rebinding prevention, HTTPS SNI preservation, the explicitly allowlisted loopback lab path, confirmed versus unconfirmed path responses, bounded response reads, unsuccessful response handling, scan persistence, escaped HTML reports, and same-target baseline comparison. On 20 December 2026, the current local backend run passed all 28 tests and the frontend production build passed. GitHub Actions run #12 passed both backend and frontend jobs for commit `e036baf` before the final submission files were added; the deliverable commit requires the final CI run before merge.
 
 ## Security controls and ethical limits
 
-The project is intended for explicitly authorized targets. Private, loopback, and link-local addresses require explicit exact-host allowlisting. Checks use GET, fixed paths, bounded requests, timeouts, and no automatic redirects. The scanner does not submit forms, exploit vulnerabilities, perform denial-of-service tests, brute-force credentials, or alter target data. The host allowlist is a scope aid, not a substitute for authorization.
+The project is intended for explicitly authorized targets. Private, loopback, and link-local addresses require explicit exact-host allowlisting. The scanner resolves a hostname once and pins its HTTP transport to a validated IP, preventing a second DNS lookup from redirecting the connection to a different address. Checks use GET, fixed paths, bounded requests, timeouts, and no automatic redirects. The scanner does not submit forms, exploit vulnerabilities, perform denial-of-service tests, brute-force credentials, or alter target data. The host allowlist is a scope aid, not a substitute for authorization.
 
 ## Limitations and challenges
 
-VulnRadar does not crawl a site, execute JavaScript, authenticate, test business logic, fuzz inputs, identify all CVEs, or verify that remediation is effective. A reverse proxy or custom route may return misleading status codes. DNS rebinding and complex network routing are outside this student prototype's assurance. The path list is intentionally short. Cookie policy depends on application context. Some headers are optional or need site-specific policy, so results require human review.
+VulnRadar does not crawl a site, execute JavaScript, authenticate, test business logic, fuzz inputs, identify all CVEs, or verify that remediation is effective. A reverse proxy or custom route may return misleading status codes. The scanner pins one validated address and does not fail over among DNS answers; this can make a multi-address target unavailable when the first address cannot be reached. Complex routing and proxy behavior remain outside this student prototype's assurance. The path list is intentionally short. Cookie policy depends on application context. Some headers are optional or need site-specific policy, so results require human review.
 
 ## Recommendations and retesting
 
-For each validated finding, apply the remediation displayed by the tool in a controlled environment. Repeat the same assessment and compare evidence to determine whether that indicator disappeared. Verify behavior manually, particularly for CSP, frame protection, HSTS deployment, and cookies, because overly broad settings can break legitimate workflows.
+For each validated finding, apply the remediation displayed by the tool in a controlled environment. Repeat the same assessment and compare evidence to determine whether that indicator disappeared. The synthetic safe-mode retest demonstrates the comparison flow. Verify behavior manually, particularly for CSP, frame protection, HSTS deployment, and cookies, because overly broad settings can break legitimate workflows.
 
 ## Conclusion and future work
 
-The current prototype demonstrates an integrated interface, independently programmed checks inspired by two reference tools, risk-oriented output, persistent scan history, and an exportable report. Future improvements could include configurable rule packs, asynchronous job progress, authenticated lab profiles, JSON export, baseline comparison, and richer evidence capture, subject to course scope and safe testing constraints.
+The current prototype demonstrates an integrated interface, independently programmed checks inspired by two reference tools, risk-oriented output, persistent scan history, an exportable report, and same-target baseline comparison. Future improvements could include configurable rule packs, asynchronous job progress, authenticated lab profiles, JSON export, and richer evidence capture, subject to course scope and safe testing constraints.
 
 ## References
 
 - Project 7 brief, *PT Projects Descriptions*, Penetration Testing (CSC-357), Namal University, Mianwali.
-- Project source code and local test results in this repository; consulted 19 December 2026.
-- Nuclei and Nikto are named in the instructor-provided project brief as reference tools. Tool capabilities are characterized here at a high level; cite current official documentation in the final academic bibliography after checking the exact pages and access dates.
+- Project source code and synthetic loopback lab results in this repository; accessed 20 December 2026.
+- ProjectDiscovery, [Introduction to Nuclei Templates](https://docs.projectdiscovery.io/templates/introduction), accessed 20 December 2026.
+- CIRT, [Nikto Manual: Introduction](https://cirt.net/nikto2-docs/introduction.html), accessed 20 December 2026.
 

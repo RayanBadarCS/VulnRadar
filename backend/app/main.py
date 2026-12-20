@@ -57,10 +57,32 @@ def get_scan(scan_id: str):
         raise HTTPException(404, "Scan not found")
     return {"id": row["id"], "created_at": row["created_at"], **json.loads(row["result"])}
 
+@app.get("/api/scans/{baseline_id}/compare/{retest_id}")
+def compare_scans(baseline_id: str, retest_id: str):
+    baseline = get_scan(baseline_id)
+    retest = get_scan(retest_id)
+    if baseline["target"] != retest["target"]:
+        raise HTTPException(400, "Baseline and retest must use the same target URL.")
+    baseline_items = {f"{x['check_id']}|{x['url']}": x for x in baseline["findings"]}
+    retest_items = {f"{x['check_id']}|{x['url']}": x for x in retest["findings"]}
+    resolved = [baseline_items[k] for k in baseline_items.keys() - retest_items.keys()]
+    introduced = [retest_items[k] for k in retest_items.keys() - baseline_items.keys()]
+    unchanged = [retest_items[k] for k in baseline_items.keys() & retest_items.keys()]
+    return {
+        "baseline_id": baseline_id,
+        "retest_id": retest_id,
+        "baseline_created_at": baseline["created_at"],
+        "retest_created_at": retest["created_at"],
+        "resolved": sorted(resolved, key=lambda x: (x["severity"], x["title"])),
+        "introduced": sorted(introduced, key=lambda x: (x["severity"], x["title"])),
+        "unchanged": sorted(unchanged, key=lambda x: (x["severity"], x["title"])),
+        "counts": {"resolved": len(resolved), "introduced": len(introduced), "unchanged": len(unchanged)},
+    }
+
 @app.get("/api/scans/{scan_id}/report", response_class=HTMLResponse)
 def report(scan_id: str):
     data = get_scan(scan_id)
-    rows = "".join(f"<tr><td>{html.escape(x['severity'])}</td><td>{html.escape(x['title'])}<br><small>{html.escape(x['check_id'])} · {html.escape(x['confidence'])} confidence</small></td><td><code>{html.escape(x['url'])}</code><br>{html.escape(x['evidence'])}</td><td>{html.escape(x['remediation'])}</td></tr>" for x in data["findings"])
+    rows = "".join(f"<tr><td>{html.escape(x['severity'])}</td><td>{html.escape(x['title'])}<br><small>{html.escape(x['check_id'])} · {html.escape(x['confidence'])} confidence</small></td><td><code>{html.escape(x['url'])}</code><br>{html.escape(x['evidence'])}</td><td>{html.escape(x.get('affected_component','Web resource'))}<br>{html.escape(x.get('potential_impact','Validate impact in context.'))}</td><td>{html.escape(x['remediation'])}</td></tr>" for x in data["findings"])
     counts = html.escape(json.dumps(data["severity_counts"]))
-    return f"<!doctype html><html><head><meta charset=utf-8><title>VulnRadar report</title><style>body{{font:15px system-ui;max-width:1100px;margin:40px auto;color:#18212b}}h1{{color:#087e78}}table{{border-collapse:collapse;width:100%}}td,th{{padding:12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}}th{{background:#edf5f3}}small{{color:#677}}</style></head><body><h1>VulnRadar assessment report</h1><p>Target: <b>{html.escape(data['target'])}</b><br>Completed: {html.escape(data['created_at'])} · HTTP {data['status_code']} · {data['requests_made']} requests · {data['elapsed_ms']} ms</p><h2>Summary</h2><p>{data['summary']['total']} findings · risk score {data['summary']['risk_score']}/100 · {counts}</p><h2>Findings</h2><table><thead><tr><th>Severity</th><th>Finding</th><th>Evidence</th><th>Remediation</th></tr></thead><tbody>{rows or '<tr><td colspan=4>No findings from enabled checks.</td></tr>'}</tbody></table><p><small>Indicators require analyst validation and apply only to the checks listed in this report.</small></p></body></html>"
+    return f"<!doctype html><html><head><meta charset=utf-8><title>VulnRadar report</title><style>body{{font:15px system-ui;max-width:1100px;margin:40px auto;color:#18212b}}h1{{color:#087e78}}table{{border-collapse:collapse;width:100%}}td,th{{padding:12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}}th{{background:#edf5f3}}small{{color:#677}}</style></head><body><h1>VulnRadar assessment report</h1><p>Target: <b>{html.escape(data['target'])}</b><br>Completed: {html.escape(data['created_at'])} · HTTP {data['status_code']} · {data['requests_made']} requests · {data['elapsed_ms']} ms</p><h2>Summary</h2><p>{data['summary']['total']} findings · risk score {data['summary']['risk_score']}/100 · {counts}</p><h2>Findings</h2><table><thead><tr><th>Severity</th><th>Finding</th><th>Evidence</th><th>Component and potential impact</th><th>Remediation</th></tr></thead><tbody>{rows or '<tr><td colspan=5>No findings from enabled checks.</td></tr>'}</tbody></table><p><small>Indicators require analyst validation and apply only to the checks listed in this report.</small></p></body></html>"
 

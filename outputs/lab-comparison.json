@@ -1,0 +1,65 @@
+{
+  "target": "http://127.0.0.1:8765/",
+  "lab_binding": "127.0.0.1:8765",
+  "baseline": {
+    "id": "f6ced712-616c-420f-a476-09463de1e56b",
+    "created_at": "2026-12-20T13:16:18.878178+00:00",
+    "status_code": 200,
+    "requests_made": 8,
+    "summary": {
+      "total": 14,
+      "risk_score": 100
+    },
+    "severity_counts": {
+      "CRITICAL": 1,
+      "HIGH": 2,
+      "MEDIUM": 4,
+      "LOW": 5,
+      "INFO": 2
+    }
+  },
+  "retest": {
+    "id": "2d165f79-7046-4b3b-9080-5079f85f689e",
+    "created_at": "2026-12-20T13:16:53.285828+00:00",
+    "status_code": 200,
+    "requests_made": 8,
+    "summary": {
+      "total": 0,
+      "risk_score": 0
+    },
+    "severity_counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "comparison": {
+    "baseline_id": "f6ced712-616c-420f-a476-09463de1e56b",
+    "retest_id": "2d165f79-7046-4b3b-9080-5079f85f689e",
+    "baseline_created_at": "2026-12-20T13:16:18.878178+00:00",
+    "retest_created_at": "2026-12-20T13:16:53.285828+00:00",
+    "counts": {
+      "resolved": 14,
+      "introduced": 0,
+      "unchanged": 0
+    }
+  },
+  "finding_keys": [
+    "HDR-CSP|http://127.0.0.1:8765/",
+    "HDR-NOSNIFF|http://127.0.0.1:8765/",
+    "HDR-FRAME|http://127.0.0.1:8765/",
+    "HDR-REFERRER|http://127.0.0.1:8765/",
+    "COOKIE-SECURE|http://127.0.0.1:8765/",
+    "COOKIE-HTTPONLY|http://127.0.0.1:8765/",
+    "COOKIE-SAMESITE|http://127.0.0.1:8765/",
+    "EXP-ENV|http://127.0.0.1:8765/.env",
+    "EXP-GIT|http://127.0.0.1:8765/.git/HEAD",
+    "EXP-STATUS|http://127.0.0.1:8765/server-status",
+    "EXP-PHPINFO|http://127.0.0.1:8765/phpinfo.php",
+    "EXP-BACKUP|http://127.0.0.1:8765/backup.zip",
+    "INFO-PUBLIC-FILE|http://127.0.0.1:8765/robots.txt",
+    "INFO-PUBLIC-FILE|http://127.0.0.1:8765/.well-known/security.txt"
+  ]
+}

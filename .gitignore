@@ -9,6 +9,8 @@ backend/vulnradar.db
 # Node and build artifacts
 frontend/node_modules/
 frontend/dist/
+outputs/.tooling/
+outputs/.npm-cache/
 npm-debug.log*
 
 # Local logs and environment files
@@ -22,3 +24,7 @@ work/logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local evidence database generated for browser screenshots
+work/*.sqlite
+work/pytest-tmp/
