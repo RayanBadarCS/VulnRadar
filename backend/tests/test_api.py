@@ -46,6 +46,10 @@ def test_scan_is_saved_listed_and_report_escapes_finding_text(tmp_path, monkeypa
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in report.text
     assert "Component and potential impact" in report.text
     assert "HTTP response header: Content-Security-Policy" in report.text
+    assert "Print / Save as PDF" in report.text
+    style = report.text.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert "color:#000!important" in style and "background:#fff!important" in style
+    assert "#087e78" not in style and "#edf5f3" not in style
 
 
 def test_unknown_scan_returns_404(tmp_path, monkeypatch):
