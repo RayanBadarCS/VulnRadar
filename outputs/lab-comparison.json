@@ -1,0 +1,57 @@
+{
+  "target": "http://127.0.0.1:57496/",
+  "lab_binding": "127.0.0.1:57496",
+  "baseline": {
+    "id": "c3b76d7e-fa7d-44aa-a91b-7b1e69d5ba76",
+    "status_code": 200,
+    "requests_made": 8,
+    "summary": {
+      "total": 14,
+      "risk_score": 100
+    },
+    "severity_counts": {
+      "CRITICAL": 1,
+      "HIGH": 2,
+      "MEDIUM": 4,
+      "LOW": 5,
+      "INFO": 2
+    }
+  },
+  "retest": {
+    "id": "cd487fa0-d30b-4a42-b4a5-c28d9ecfafaf",
+    "status_code": 200,
+    "requests_made": 8,
+    "summary": {
+      "total": 0,
+      "risk_score": 0
+    },
+    "severity_counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFO": 0
+    }
+  },
+  "comparison": {
+    "resolved": 14,
+    "introduced": 0,
+    "unchanged": 0
+  },
+  "finding_keys": [
+    "HDR-CSP|http://127.0.0.1:57496/",
+    "HDR-NOSNIFF|http://127.0.0.1:57496/",
+    "HDR-FRAME|http://127.0.0.1:57496/",
+    "HDR-REFERRER|http://127.0.0.1:57496/",
+    "COOKIE-SECURE|http://127.0.0.1:57496/",
+    "COOKIE-HTTPONLY|http://127.0.0.1:57496/",
+    "COOKIE-SAMESITE|http://127.0.0.1:57496/",
+    "EXP-ENV|http://127.0.0.1:57496/.env",
+    "EXP-GIT|http://127.0.0.1:57496/.git/HEAD",
+    "EXP-STATUS|http://127.0.0.1:57496/server-status",
+    "EXP-PHPINFO|http://127.0.0.1:57496/phpinfo.php",
+    "EXP-BACKUP|http://127.0.0.1:57496/backup.zip",
+    "INFO-PUBLIC-FILE|http://127.0.0.1:57496/robots.txt",
+    "INFO-PUBLIC-FILE|http://127.0.0.1:57496/.well-known/security.txt"
+  ]
+}

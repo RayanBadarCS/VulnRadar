@@ -7,7 +7,7 @@ VulnRadar is an original, educational web assessment app for authorized websites
 - React dashboard with scan form, severity chart, evidence cards, filtering, history, and report link.
 - FastAPI backend with HTTP response analysis, common security header and cookie checks, server banner review, mixed-content review, and seven fixed safe path probes.
 - SQLite scan history and a printable HTML report per scan.
-- URL validation, request timeouts, no redirect following, capped fixed probe list, and exact-host allowlisting for private/lab addresses.
+- URL validation with a pinned validated DNS address, request timeouts, no redirect following, capped fixed probe list, and exact-host allowlisting for private/lab addresses.
 - Tests for target scope, response classification, body limits, persistence, reports, and baseline comparison.
 
 ## Run locally (Windows PowerShell)

@@ -5,7 +5,6 @@ import ipaddress
 import re
 import socket
 import time
-from dataclasses import dataclass
 from urllib.parse import urlparse, urljoin
 
 import httpx
@@ -19,7 +18,18 @@ class TargetError(ValueError):
     pass
 
 
-def validate_target(raw: str, allowed_hosts: list[str] | None = None) -> str:
+def _canonical_host(host: str) -> str:
+    host = host.rstrip(".").lower()
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        try:
+            return host.encode("idna").decode("ascii")
+        except UnicodeError as exc:
+            raise TargetError("Enter a valid target hostname.") from exc
+
+
+def _resolve_target(raw: str, allowed_hosts: list[str] | None = None) -> tuple[str, str, tuple[str, ...]]:
     raw = raw.strip()
     try:
         parsed = urlparse(raw)
@@ -28,21 +38,61 @@ def validate_target(raw: str, allowed_hosts: list[str] | None = None) -> str:
         raise TargetError("Enter a valid URL with a valid port.")
     if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
         raise TargetError("Enter a full http:// or https:// URL without credentials.")
-    host = parsed.hostname.rstrip(".").lower()
+    host = _canonical_host(parsed.hostname)
     try:
-        addresses = {ipaddress.ip_address(host)}
+        addresses = [ipaddress.ip_address(host)]
     except ValueError:
         try:
-            addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)}
+            resolved = socket.getaddrinfo(host, port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+            addresses = list(dict.fromkeys(ipaddress.ip_address(item[4][0]) for item in resolved))
         except (OSError, ValueError):
             raise TargetError("The target hostname could not be resolved.")
+    if not addresses:
+        raise TargetError("The target hostname did not resolve to an address.")
     private = any(not addr.is_global for addr in addresses)
-    allow = {h.strip().lower().rstrip(".") for h in (allowed_hosts or []) if h.strip()}
+    allow = {_canonical_host(h.strip()) for h in (allowed_hosts or []) if h.strip()}
     if private and host not in allow:
         raise TargetError("Private, loopback, and link-local targets require that exact hostname in the lab allowlist.")
     if host in {"localhost", "localhost.localdomain"} and host not in allow:
         raise TargetError("Local targets require that exact hostname in the lab allowlist.")
-    return raw
+    return raw, host, tuple(str(addr) for addr in addresses)
+
+
+def validate_target(raw: str, allowed_hosts: list[str] | None = None) -> str:
+    validated, _, _ = _resolve_target(raw, allowed_hosts)
+    return validated
+
+
+class PinnedTransport(httpx.BaseTransport):
+    """Connect only to an address checked by `_resolve_target`, preserving HTTP Host and TLS SNI."""
+
+    def __init__(self, pinned_addresses: dict[str, str], delegate: httpx.BaseTransport | None = None):
+        self.pinned_addresses = pinned_addresses
+        self.delegate = delegate or httpx.HTTPTransport(retries=0, verify=True)
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        hostname = _canonical_host(request.url.host)
+        address = self.pinned_addresses.get(hostname)
+        if address is None:
+            raise httpx.ConnectError("Target host was not resolved and validated for this assessment.", request=request)
+        headers = request.headers.copy()
+        if "host" not in headers:
+            headers["Host"] = request.url.netloc.decode("ascii")
+        extensions = request.extensions.copy()
+        if request.url.scheme == "https":
+            extensions["sni_hostname"] = hostname
+        pinned_request = httpx.Request(
+            request.method,
+            request.url.copy_with(host=address),
+            headers=headers,
+            stream=request.stream,
+            extensions=extensions,
+        )
+        response = self.delegate.handle_request(pinned_request)
+        return response
+
+    def close(self) -> None:
+        self.delegate.close()
 
 
 def finding(check_id: str, title: str, severity: str, confidence: str, url: str, evidence: str, remediation: str, source: str = "") -> dict:
@@ -104,15 +154,18 @@ def limited_get(client: httpx.Client, url: str, limit: int) -> tuple[httpx.Respo
 
 
 def assess(url: str, allowed_hosts: list[str] | None = None, *, transport: httpx.BaseTransport | None = None) -> dict:
-    url = validate_target(url, allowed_hosts)
+    url, hostname, addresses = _resolve_target(url, allowed_hosts)
     started = time.perf_counter()
     findings: list[dict] = []
     requests_made = 0
     timeout = httpx.Timeout(5.0, connect=3.0)
-    with httpx.Client(timeout=timeout, follow_redirects=False, verify=True, transport=transport, headers={"User-Agent": "VulnRadar/1.0 (course security assessment; contact: project team)"}) as client:
+    pinned = PinnedTransport({hostname: addresses[0]}, transport)
+    with httpx.Client(timeout=timeout, follow_redirects=False, verify=True, transport=pinned, headers={"User-Agent": "VulnRadar/1.0 (course security assessment; contact: project team)"}) as client:
         response, page_bytes, _ = limited_get(client, url, PAGE_BODY_LIMIT)
         requests_made += 1
-        final = str(response.url)
+        # Redirects are disabled, so the requested URL remains the assessment URL.
+        # Keep the hostname visible in findings even though the transport uses a pinned IP.
+        final = url
         headers = {k.lower(): v for k, v in response.headers.items()}
         body = page_bytes.decode(response.encoding or "utf-8", errors="replace")
 
