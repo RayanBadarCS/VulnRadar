@@ -29,6 +29,7 @@ html[data-sidebar="closed"] .rail{width:78px;padding-left:12px;padding-right:12p
 .page-card{max-width:1240px;margin:0 auto;background:var(--app-card,#fff);border:1px solid var(--app-border);border-radius:14px;padding:42px;box-shadow:0 8px 28px #122b3a0d;min-height:420px}.page-card h2{font:700 32px Arial,sans-serif;color:var(--app-ink);margin:10px 0}.page-card p{max-width:700px;color:var(--app-muted);line-height:1.7}.page-card .about-course{margin-top:30px}.rail-bottom{text-align:center;justify-content:center}
 html[data-theme="dark"] .page-card{--app-card:#132235;--app-ink:#edf5fb;--app-muted:#aabccc}
 @media(max-width:800px){html[data-sidebar="closed"] .rail{width:100%}html[data-sidebar="closed"] .main{margin-left:0}html[data-sidebar="closed"] .rail .brand span{display:inline}html[data-sidebar="closed"] .rail{padding-left:15px;padding-right:15px}.page-card{padding:25px}}
+.rail-bottom{flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;gap:8px!important;width:100%!important}.rail-bottom span{display:block;text-align:center;line-height:1.35}.rail-bottom small{display:block;text-align:center}
 
 /* Product-style security workbench shell. */
 :root{--app-ink:#10243b;--app-muted:#708196;--app-border:#e4eaf1;--app-accent:#1687b8;--app-sidebar:#101c2c;--app-sidebar-soft:#18283d}
