@@ -23,6 +23,9 @@ def test_private_ip_requires_allowlist():
 def test_private_ip_explicit_allowlist():
     assert validate_target("http://127.0.0.1", ["127.0.0.1"]) == "http://127.0.0.1"
 
+def test_normalizes_browser_url_fragment():
+    assert validate_target("http://127.0.0.1:8765/#contact", ["127.0.0.1"]) == "http://127.0.0.1:8765/"
+
 
 @pytest.mark.parametrize("address", ["10.4.5.6", "127.0.0.1", "169.254.20.30"])
 def test_hostname_resolving_to_non_global_address_requires_exact_allowlist(monkeypatch, address):

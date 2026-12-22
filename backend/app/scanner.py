@@ -55,7 +55,8 @@ def _resolve_target(raw: str, allowed_hosts: list[str] | None = None) -> tuple[s
         raise TargetError("Private, loopback, and link-local targets require that exact hostname in the lab allowlist.")
     if host in {"localhost", "localhost.localdomain"} and host not in allow:
         raise TargetError("Local targets require that exact hostname in the lab allowlist.")
-    return raw, host, tuple(str(addr) for addr in addresses)
+    normalized = parsed._replace(fragment="").geturl()
+    return normalized, host, tuple(str(addr) for addr in addresses)
 
 
 def validate_target(raw: str, allowed_hosts: list[str] | None = None) -> str:
@@ -129,7 +130,8 @@ def finding(check_id: str, title: str, severity: str, confidence: str, url: str,
     }
     parsed = urlparse(url)
     component = components.get(check_id, f"Web resource {parsed.path or '/'}")
-    return {"check_id": check_id, "title": title, "severity": severity, "confidence": confidence, "url": url, "affected_component": component, "potential_impact": impacts.get(check_id, "Review the affected resource to determine whether it exposes information or functionality beyond its intended audience."), "evidence": evidence[:700], "remediation": remediation, "reference": source}
+    finding_type = "informational observation" if severity == "INFO" else "security finding"
+    return {"check_id": check_id, "title": title, "severity": severity, "confidence": confidence, "finding_type": finding_type, "url": url, "affected_component": component, "potential_impact": impacts.get(check_id, "Review the affected resource to determine whether it exposes information or functionality beyond its intended audience."), "evidence": evidence[:700], "remediation": remediation, "reference": source}
 
 
 def limited_get(client: httpx.Client, url: str, limit: int) -> tuple[httpx.Response, bytes, bool]:
@@ -230,4 +232,6 @@ def assess(url: str, allowed_hosts: list[str] | None = None, *, transport: httpx
     # Stable deduplication and severity summary.
     unique = list({x["check_id"] + x["url"]: x for x in findings}.values())
     counts = {s: sum(1 for x in unique if x["severity"] == s) for s in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")}
-    return {"target": url, "final_url": final, "status_code": response.status_code, "elapsed_ms": round((time.perf_counter()-started)*1000), "requests_made": requests_made, "findings": unique, "severity_counts": counts, "summary": {"total": len(unique), "risk_score": min(100, counts["CRITICAL"]*40+counts["HIGH"]*20+counts["MEDIUM"]*10+counts["LOW"]*3)}}
+    risk_score = min(100, counts["CRITICAL"]*40 + counts["HIGH"]*20 + counts["MEDIUM"]*10 + counts["LOW"]*3)
+    target_type = "private/laboratory" if any(not ipaddress.ip_address(address).is_global for address in addresses) else "public/authorized"
+    return {"target": url, "final_url": final, "target_type": target_type, "status_code": response.status_code, "elapsed_ms": round((time.perf_counter()-started)*1000), "requests_made": requests_made, "findings": unique, "severity_counts": counts, "methodology": "One initial GET plus seven fixed, read-only GET probes; passive header, cookie, HTML, banner, and safe exposure checks inspired by Nuclei and Nikto.", "limitations": ["No crawling, JavaScript execution, authentication testing, fuzzing, exploitation, or CVE confirmation.", "Findings are indicators requiring human validation and apply only to the enabled checks.", "Private and laboratory targets require an exact allowlist entry."], "summary": {"total": len(unique), "risk_score": risk_score, "risk_score_explanation": "Risk score = CRITICAL×40 + HIGH×20 + MEDIUM×10 + LOW×3; INFO findings do not add points; score is capped at 100."}}
