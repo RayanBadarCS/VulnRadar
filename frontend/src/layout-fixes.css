@@ -35,6 +35,10 @@ html[data-sidebar="closed"] .rail{width:78px;padding-left:12px;padding-right:12p
 html[data-theme="dark"] .page-card{--app-card:#132235;--app-ink:#edf5fb;--app-muted:#aabccc}
 @media(max-width:800px){html[data-sidebar="closed"] .rail{width:100%}html[data-sidebar="closed"] .main{margin-left:0}html[data-sidebar="closed"] .rail .brand span{display:inline}html[data-sidebar="closed"] .rail{padding-left:15px;padding-right:15px}.page-card{padding:25px}}
 .rail-bottom{flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;gap:8px!important;width:100%!important}.rail-bottom span{display:block;text-align:center;line-height:1.35}.rail-bottom small{display:block;text-align:center}
+/* How it works has its own workspace page; keep the assessment page focused. */
+.scan-card + .how-section{display:none}
+.main>footer{display:flex!important;justify-content:center!important;align-items:center!important;gap:18px!important;flex-wrap:wrap;text-align:center!important}.main>footer span{display:inline-flex!important;align-items:center;gap:5px}
+@media(max-width:620px){.main>footer{flex-direction:column;gap:6px!important}}
 
 /* Product-style security workbench shell. */
 :root{--app-ink:#10243b;--app-muted:#708196;--app-border:#e4eaf1;--app-accent:#1687b8;--app-sidebar:#101c2c;--app-sidebar-soft:#18283d}
