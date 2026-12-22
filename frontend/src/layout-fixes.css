@@ -48,6 +48,7 @@ html[data-theme="dark"] .page-card:has(.about-course){background:#132235}
 @media(max-width:900px){.about-page{display:block!important}.about-page .team-cards{margin-top:28px}}@media(max-width:700px){.page-card:has(.about-course){display:block;padding:30px 24px}.page-card:has(.about-course) .about-course,.page-card:has(.about-course):after{margin-top:28px}.about-page .team-cards{grid-template-columns:1fr}}
 .results .export{min-height:40px;justify-content:center;transition:background .18s ease,border-color .18s ease,color .18s ease}.result-head{gap:20px}html[data-theme="dark"] .results .export{background:#153449;border-color:#3d8aad;color:#a9e3f5;box-shadow:0 4px 12px #0002}html[data-theme="dark"] .results .export:hover{background:#1b4961;border-color:#55b8d8;color:#fff}
 .profile-card>b{font-size:0}.profile-card>b:after{content:"Penetration Tester";font-size:12px}
+.page-card:has(.history-table){border-color:transparent!important;box-shadow:none;background:transparent}
 .about-page:after,.about-page .about-course{content:none!important;display:none!important;background:none!important}.about-page{border-color:#dce6ee!important}.about-page .team-cards{position:relative;z-index:2}.about-page .profile-card{min-height:245px;justify-content:center}html[data-theme="dark"] .about-page{background:#132235;border-color:#2b4155!important}
 @media(max-width:620px){.main>footer{flex-direction:column;gap:6px!important}}
 
