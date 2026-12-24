@@ -1,10 +1,10 @@
 from __future__ import annotations
-import html, json, os, sqlite3, uuid
+import csv, html, io, json, os, sqlite3, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from .scanner import assess, TargetError
 
@@ -79,7 +79,7 @@ def compare_scans(baseline_id: str, retest_id: str):
         "counts": {"resolved": len(resolved), "introduced": len(introduced), "unchanged": len(unchanged)},
     }
 
-@app.get("/api/scans/{scan_id}/report", response_class=HTMLResponse)
+@app.get("/api/scans/{scan_id}/report.csv", response_class=PlainTextResponse)\ndef report_csv(scan_id: str):\n    data = get_scan(scan_id)\n    output = io.StringIO()\n    writer = csv.writer(output)\n    writer.writerow(["target", "scan_date", "status_code", "severity", "finding_id", "title", "confidence", "url", "evidence", "potential_impact", "remediation"])\n    for finding in data["findings"]:\n        writer.writerow([data["target"], data["created_at"], data["status_code"], finding["severity"], finding["check_id"], finding["title"], finding["confidence"], finding["url"], finding["evidence"], finding["potential_impact"], finding["remediation"]])\n    return PlainTextResponse(output.getvalue(), media_type="text/csv", headers={"Content-Disposition": f"attachment; filename=VulnRadar-{scan_id}.csv"})\n\n@app.get("/api/scans/{scan_id}/report", response_class=HTMLResponse)
 def report(scan_id: str):
     data = get_scan(scan_id)
     rows = "".join(f"<tr><td>{html.escape(x.get('finding_type', 'informational observation' if x['severity'] == 'INFO' else 'security finding').title())}</td><td>{html.escape(x['severity'])}</td><td>{html.escape(x['title'])}<br><small>{html.escape(x['check_id'])} · {html.escape(x['confidence'])} confidence</small></td><td><code>{html.escape(x['url'])}</code><br>{html.escape(x['evidence'])}</td><td>{html.escape(x.get('affected_component','Web resource'))}<br>{html.escape(x.get('potential_impact','Validate impact in context.'))}</td><td>{html.escape(x['remediation'])}</td></tr>" for x in data["findings"])
