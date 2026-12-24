@@ -13,3 +13,5 @@
 .history-tools{display:flex;align-items:center;gap:12px;margin:18px 0}.history-tools input{flex:1;max-width:520px;border:1px solid var(--line,#d8e2ea);border-radius:8px;padding:11px 13px;background:var(--surface,#fff);color:inherit;font:inherit}.history-tools span{color:var(--muted,#60788d);font-size:.85rem}
 
 .finding-status{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--muted,#60788d);font-size:.82rem}.finding-status select{border:1px solid var(--line,#d8e2ea);border-radius:6px;padding:5px 8px;background:var(--surface,#fff);color:inherit;font:inherit}
+
+.cancel-scan{margin-top:12px;border:1px solid #d66b6b;border-radius:7px;background:transparent;color:#b74747;padding:8px 12px;font:inherit;cursor:pointer}.cancel-scan:hover{background:rgba(214,107,107,.08)}
