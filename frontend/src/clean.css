@@ -5,3 +5,5 @@
 .scan-progress{margin-top:18px;padding:14px 16px;border:1px solid var(--line,#d8e2ea);border-radius:10px;background:var(--surface-soft,#f4f8fa)}.progress-meta{display:flex;justify-content:space-between;gap:16px;color:var(--ink,#12304a);font-size:.9rem}.progress-meta span{color:var(--accent,#1689bd);font-weight:700}.progress-track{height:8px;margin-top:10px;overflow:hidden;border-radius:99px;background:rgba(22,137,189,.14)}.progress-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,#1689bd,#55b8d6);transition:width .35s ease}.scan-progress p{display:flex;align-items:center;gap:8px;margin:10px 0 0;color:var(--muted,#60788d);font-size:.86rem}
 
 .baseline-button{justify-self:end;border:1px solid var(--accent,#1689bd);border-radius:7px;background:transparent;color:var(--accent,#1689bd);padding:7px 10px;font:inherit;font-size:.78rem;cursor:pointer}.baseline-button:hover{background:rgba(22,137,189,.1)}.baseline-button:disabled{opacity:.7}.sort-label{margin-left:10px}
+
+.export-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.export-secondary{background:transparent}
