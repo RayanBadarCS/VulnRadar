@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from .scanner import assess, TargetError
 
-DB = Path(os.getenv("VULNRADAR_DB", Path(__file__).resolve().parents[1] / "vulnradar.db"))
+DB = Path(os.getenv("VULNRADAR_DB", "/tmp/vulnradar.db" if os.getenv("VERCEL") else Path(__file__).resolve().parents[1] / "vulnradar.db"))
 app = FastAPI(title="VulnRadar", version="1.0.0", description="Safe, evidence-led web assessment for authorized targets.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "https://rayanbadarcs.github.io"], allow_methods=["*"], allow_headers=["*"])
 
