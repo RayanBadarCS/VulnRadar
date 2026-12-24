@@ -10,6 +10,13 @@
 html[data-theme="dark"] .baseline-notice,html[data-theme="dark"] .comparison-card{background:#1b2a34;border-color:#354753}html[data-theme="dark"] .baseline-notice b,html[data-theme="dark"] .comparison-heading h4,html[data-theme="dark"] .comparison-group>b{color:#dbe6ec}html[data-theme="dark"] .baseline-notice span,html[data-theme="dark"] .comparison-heading>span,html[data-theme="dark"] .comparison-disclaimer{color:#a9bac3}html[data-theme="dark"] .comparison-counts>div,html[data-theme="dark"] .comparison-group{background:#17232d;border-color:#344550}html[data-theme="dark"] .comparison-counts span,html[data-theme="dark"] .comparison-group li,html[data-theme="dark"] .comparison-group p{color:#b5c3cb}html[data-theme="dark"] .baseline-notice button{background:#1b2a34;border-color:#455a67;color:#d1e0e7}
 @media(max-width:620px){.comparison-counts{gap:5px}.comparison-counts>div{flex-direction:column;gap:3px;padding:8px}.comparison-groups{grid-template-columns:1fr}.baseline-notice{align-items:flex-start}}
 html[data-theme="dark"] .main>footer .footer-links,html[data-theme="dark"] .history-row:not(.heading){border-color:#30404c}
+/* Refined history dashboard */
+.history-table{margin-top:28px;border:1px solid #d6e1ea;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.55)}
+.history-row{transition:background .18s ease,transform .18s ease}.history-row:hover{background:rgba(18,145,194,.08);transform:translateX(2px)}
+.history-row:focus-visible{outline:3px solid rgba(18,145,194,.35);outline-offset:-3px}
+.history-row .host{font-weight:650;color:#12385a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{display:flex;align-items:center;justify-content:center;min-height:180px;margin-top:24px;border:1px dashed #d6e1ea;border-radius:14px;color:#5c7892;text-align:center}
+@media(max-width:820px){.history-row{grid-template-columns:1fr 1fr;gap:8px 14px}.history-row .host{grid-column:1/-1}.history-row span:last-child{text-align:right}}
 @media(max-width:620px){.main>footer .footer-bottom{align-items:flex-start;flex-direction:column}.main>footer .footer-links{gap:10px 16px}.main>header{height:44px}.main>header .header-actions{margin-left:auto}}
 .component-label{color:#506d5f;font-weight:600}
 html[data-theme="dark"] .component-label{color:#b7d1c1}
