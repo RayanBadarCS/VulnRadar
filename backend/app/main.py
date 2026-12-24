@@ -46,7 +46,7 @@ def list_scans():
     output = []
     for row in rows:
         data = json.loads(row["result"])
-        output.append({"id": row["id"], "created_at": row["created_at"], "target": row["target"], "summary": data["summary"], "severity_counts": data["severity_counts"], "status_code": data["status_code"]})
+        finding_titles = [item.get("title", "Unknown finding") for item in data.get("findings", [])]\n        output.append({"id": row["id"], "created_at": row["created_at"], "target": row["target"], "summary": data["summary"], "severity_counts": data["severity_counts"], "status_code": data["status_code"], "finding_titles": finding_titles})
     return output
 
 @app.get("/api/scans/{scan_id}")
