@@ -39,6 +39,15 @@ def create_scan(req: ScanRequest):
         con.execute("INSERT INTO scans VALUES (?,?,?,?)", (scan_id, created, req.target, json.dumps(result)))
     return {"id": scan_id, "created_at": created, **result}
 
+@app.post("/api/scans/{scan_id}/rerun")
+def rerun_scan(scan_id: str):
+    """Create a fresh assessment from a previously saved public target."""
+    with connect() as con:
+        row = con.execute("SELECT target FROM scans WHERE id=?", (scan_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Scan not found")
+    return create_scan(ScanRequest(target=row["target"], lab_allowlist=[]))
+
 @app.get("/api/scans")
 def list_scans():
     with connect() as con:
