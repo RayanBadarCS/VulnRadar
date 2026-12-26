@@ -18,6 +18,8 @@ html[data-theme="dark"] .main>footer .footer-links,html[data-theme="dark"] .hist
 .empty{display:flex;align-items:center;justify-content:center;min-height:180px;margin-top:24px;border:1px dashed #d6e1ea;border-radius:14px;color:#5c7892;text-align:center}
 @media(max-width:820px){.history-row{grid-template-columns:1fr 1fr;gap:8px 14px}.history-row .host{grid-column:1/-1}.history-row span:last-child{text-align:right}}
 .scan-notes{margin:18px 0;padding:18px 20px;border:1px solid #d6e1ea;border-radius:12px;background:#f8fbfd}.scan-notes p{margin:5px 0 12px;color:#5c7892;font-size:.9rem}.scan-notes textarea{width:100%;min-height:86px;resize:vertical;border:1px solid #c9d8e2;border-radius:8px;padding:12px;font:inherit;color:#12385a;background:#fff}.scan-notes textarea:focus{outline:3px solid rgba(18,145,194,.2);border-color:#168dbd}.scan-notes-footer{display:flex;align-items:center;justify-content:space-between;margin-top:9px;color:#6d8496;font-size:.78rem}.scan-notes-footer button{border:0;border-radius:7px;background:#168dbd;color:#fff;padding:9px 15px;font-weight:650;cursor:pointer}.scan-notes-footer button:disabled{opacity:.6;cursor:wait}
+.history-export{margin-left:auto;white-space:nowrap}
+@media(max-width:820px){.history-export{margin-left:0}.history-tools{flex-wrap:wrap}}
 @media(max-width:620px){.main>footer .footer-bottom{align-items:flex-start;flex-direction:column}.main>footer .footer-links{gap:10px 16px}.main>header{height:44px}.main>header .header-actions{margin-left:auto}}
 .component-label{color:#506d5f;font-weight:600}
 html[data-theme="dark"] .component-label{color:#b7d1c1}

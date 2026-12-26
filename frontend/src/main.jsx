@@ -963,6 +963,9 @@ function History({ items, onSelect, onBaseline, baseline }) {
         <span>
           {shown.length} of {items.length} scans
         </span>
+        <a className="export export-secondary history-export" href={`${API}/scans/report.csv`} download>
+          <Download size={15} /> Export history CSV
+        </a>
       </div>
       {shown.length ? (
         <div className="history-table">

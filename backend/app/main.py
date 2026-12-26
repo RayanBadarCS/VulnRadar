@@ -63,6 +63,19 @@ def list_scans():
         output.append({"id": row["id"], "created_at": row["created_at"], "target": row["target"], "summary": data["summary"], "severity_counts": data["severity_counts"], "status_code": data["status_code"], "finding_titles": finding_titles})
     return output
 
+@app.get("/api/scans/report.csv", response_class=PlainTextResponse)
+def history_report():
+    with connect() as con:
+        rows = con.execute("SELECT id,created_at,target,result FROM scans ORDER BY created_at DESC LIMIT 100").fetchall()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["scan_id", "completed_at", "target", "status_code", "total_findings", "risk_score", "critical", "high", "medium", "low", "info"])
+    for row in rows:
+        data = json.loads(row["result"])
+        counts = data.get("severity_counts", {})
+        writer.writerow([row["id"], row["created_at"], row["target"], data.get("status_code", ""), data.get("summary", {}).get("total", 0), data.get("summary", {}).get("risk_score", ""), counts.get("CRITICAL", 0), counts.get("HIGH", 0), counts.get("MEDIUM", 0), counts.get("LOW", 0), counts.get("INFO", 0)])
+    return PlainTextResponse(output.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=vulnradar-scan-history.csv"})
+
 @app.get("/api/scans/{scan_id}")
 def get_scan(scan_id: str):
     with connect() as con:
