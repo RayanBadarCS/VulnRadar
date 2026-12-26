@@ -16,11 +16,15 @@ def connect():
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
     con.execute("CREATE TABLE IF NOT EXISTS scans (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, target TEXT NOT NULL, result TEXT NOT NULL)")
+    con.execute("CREATE TABLE IF NOT EXISTS scan_notes (scan_id TEXT PRIMARY KEY, note TEXT NOT NULL, updated_at TEXT NOT NULL)")
     return con
 
 class ScanRequest(BaseModel):
     target: str = Field(min_length=8, max_length=2048)
     lab_allowlist: list[str] = Field(default_factory=list, max_length=10)
+
+class ScanNoteRequest(BaseModel):
+    note: str = Field(default="", max_length=5000)
 
 @app.get("/api/health")
 def health():
@@ -66,6 +70,21 @@ def get_scan(scan_id: str):
     if not row:
         raise HTTPException(404, "Scan not found")
     return {"id": row["id"], "created_at": row["created_at"], **json.loads(row["result"])}
+
+@app.get("/api/scans/{scan_id}/notes")
+def get_scan_note(scan_id: str):
+    get_scan(scan_id)
+    with connect() as con:
+        row = con.execute("SELECT note,updated_at FROM scan_notes WHERE scan_id=?", (scan_id,)).fetchone()
+    return {"scan_id": scan_id, "note": row["note"] if row else "", "updated_at": row["updated_at"] if row else None}
+
+@app.put("/api/scans/{scan_id}/notes")
+def save_scan_note(scan_id: str, req: ScanNoteRequest):
+    get_scan(scan_id)
+    updated = datetime.now(timezone.utc).isoformat()
+    with connect() as con:
+        con.execute("INSERT INTO scan_notes(scan_id,note,updated_at) VALUES (?,?,?) ON CONFLICT(scan_id) DO UPDATE SET note=excluded.note,updated_at=excluded.updated_at", (scan_id, req.note.strip(), updated))
+    return {"scan_id": scan_id, "note": req.note.strip(), "updated_at": updated}
 
 @app.get("/api/scans/{baseline_id}/compare/{retest_id}")
 def compare_scans(baseline_id: str, retest_id: str):

@@ -59,6 +59,8 @@ function App() {
     [history, setHistory] = useState([]),
     [baseline, setBaseline] = useState(null),
     [comparison, setComparison] = useState(null),
+    [note, setNote] = useState(""),
+    [noteSaving, setNoteSaving] = useState(false),
     [error, setError] = useState(""),
     [requestController, setRequestController] = useState(null),
     [filter, setFilter] = useState("ALL"),
@@ -89,6 +91,8 @@ function App() {
     const d = await r.json();
     setTarget(d.target);
     setScan(d);
+    const noteResponse = await fetch(API + "/scans/" + x.id + "/notes");
+    if (noteResponse.ok) setNote((await noteResponse.json()).note || "");
     setError("");
     go("assessment");
   }
@@ -101,11 +105,29 @@ function App() {
       const d = await r.json();
       if (!r.ok) throw Error(d.detail || "Unable to re-run assessment");
       setScan(d);
+      setNote("");
       refresh();
     } catch (e) {
       setError(e.message + " Ensure the API is running at localhost:8000.");
     } finally {
       setBusy(false);
+    }
+  }
+  async function saveNote() {
+    if (!scan) return;
+    setNoteSaving(true);
+    try {
+      const r = await fetch(`${API}/scans/${scan.id}/notes`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note }),
+      });
+      if (!r.ok) throw Error("Unable to save note");
+      setNote((await r.json()).note);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setNoteSaving(false);
     }
   }
   function validateTarget(value, allow) {
@@ -147,6 +169,7 @@ function App() {
       return;
     }
     setBusy(true);
+    setNote("");
     const controller = new AbortController();
     setRequestController(controller);
     setProgress(8);
@@ -301,6 +324,10 @@ function App() {
             setSort={setSort}
             progress={progress}
             progressLabel={progressLabel}
+            note={note}
+            setNote={setNote}
+            saveNote={saveNote}
+            noteSaving={noteSaving}
           />
         ) : page === "how" ? (
           <How />
@@ -364,6 +391,10 @@ function Assessment({
   setFilter,
   progress,
   progressLabel,
+  note,
+  setNote,
+  saveNote,
+  noteSaving,
 }) {
   return (
     <>
@@ -546,6 +577,10 @@ function Assessment({
             comparison={comparison}
             filter={filter}
             setFilter={setFilter}
+            note={note}
+            setNote={setNote}
+            saveNote={saveNote}
+            noteSaving={noteSaving}
           />
           {comparison && <Comparison data={comparison} />}
         </>
@@ -592,7 +627,7 @@ function How() {
     </section>
   );
 }
-function Results({ scan, rerun, filter, setFilter, sort, setSort }) {
+function Results({ scan, rerun, filter, setFilter, sort, setSort, note, setNote, saveNote, noteSaving }) {
   const rank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4 };
   const shown = scan.findings
       .filter((x) => filter === "ALL" || x.severity === filter)
@@ -639,6 +674,14 @@ function Results({ scan, rerun, filter, setFilter, sort, setSort }) {
             <Download size={15} /> Download CSV
           </a>
         </div>
+      </div>
+      <div className="scan-notes">
+        <div>
+          <div className="eyebrow">ANALYST NOTES</div>
+          <p>Record validation steps, evidence context, or follow-up actions for this assessment.</p>
+        </div>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={5000} placeholder="Add a note about this assessment..." />
+        <div className="scan-notes-footer"><span>{note.length}/5000 characters</span><button type="button" onClick={saveNote} disabled={noteSaving}>{noteSaving ? "Saving…" : "Save note"}</button></div>
       </div>
       <div className="result-summary">
         <strong>{scan.summary.total}</strong>
