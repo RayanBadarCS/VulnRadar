@@ -909,6 +909,7 @@ function ProfileCard({ image, initials, name, role, detail }) {
 }
 function History({ items, onSelect, onBaseline, onCompareLatest, baseline }) {
   const [q, setQ] = useState("");
+  const [sort, setSort] = useState("NEWEST");
   const common = Object.entries(
     items
       .flatMap((x) => x.finding_titles || [])
@@ -930,7 +931,13 @@ function History({ items, onSelect, onBaseline, onCompareLatest, baseline }) {
     `${x.target} ${x.status_code} ${x.summary.total}`
       .toLowerCase()
       .includes(q.toLowerCase()),
-  );
+  ).sort((a, b) => sort === "OLDEST"
+    ? new Date(a.created_at) - new Date(b.created_at)
+    : sort === "FINDINGS"
+      ? b.summary.total - a.summary.total
+      : sort === "STATUS"
+        ? a.status_code - b.status_code
+        : new Date(b.created_at) - new Date(a.created_at));
   return (
     <section className="page-card">
       <div className="eyebrow">SAVED ON THIS COMPUTER</div>
@@ -993,6 +1000,14 @@ function History({ items, onSelect, onBaseline, onCompareLatest, baseline }) {
         <span>
           {shown.length} of {items.length} scans
         </span>
+        <label className="history-sort">Sort
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="NEWEST">Newest first</option>
+            <option value="OLDEST">Oldest first</option>
+            <option value="FINDINGS">Most findings</option>
+            <option value="STATUS">HTTP status</option>
+          </select>
+        </label>
         <a className="export export-secondary history-export" href={`${API}/scans/report.csv`} download>
           <Download size={15} /> Export history CSV
         </a>
