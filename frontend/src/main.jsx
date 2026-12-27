@@ -130,6 +130,29 @@ function App() {
       setNoteSaving(false);
     }
   }
+  async function compareLatestScans() {
+    if (history.length < 2) return;
+    setError("");
+    try {
+      const baselineScan = history[1];
+      const latestScan = history[0];
+      const [comparisonResponse, latestResponse] = await Promise.all([
+        fetch(`${API}/scans/${baselineScan.id}/compare/${latestScan.id}`),
+        fetch(`${API}/scans/${latestScan.id}`),
+      ]);
+      const comparisonData = await comparisonResponse.json();
+      const latestData = await latestResponse.json();
+      if (!comparisonResponse.ok) throw Error(comparisonData.detail || "Unable to compare scans");
+      if (!latestResponse.ok) throw Error("Unable to load the latest scan");
+      setBaseline(baselineScan);
+      setComparison(comparisonData);
+      setScan(latestData);
+      setTarget(latestData.target);
+      go("assessment");
+    } catch (e) {
+      setError(e.message);
+    }
+  }
   function validateTarget(value, allow) {
     const raw = value.trim();
     if (!/^https?:\/\//i.test(raw))
@@ -337,6 +360,7 @@ function App() {
           <History
             items={history}
             onSelect={selectScan}
+            onCompareLatest={compareLatestScans}
             onBaseline={(x) => {
               setBaseline(x);
               setTarget(x.target);
@@ -883,7 +907,7 @@ function ProfileCard({ image, initials, name, role, detail }) {
     </div>
   );
 }
-function History({ items, onSelect, onBaseline, baseline }) {
+function History({ items, onSelect, onBaseline, onCompareLatest, baseline }) {
   const [q, setQ] = useState("");
   const common = Object.entries(
     items
@@ -912,6 +936,12 @@ function History({ items, onSelect, onBaseline, baseline }) {
       <div className="eyebrow">SAVED ON THIS COMPUTER</div>
       <h2>Scan history</h2>
       <p>Choose a previous assessment to return to the workspace.</p>
+      <div className="history-actions">
+        <button type="button" className="export" onClick={onCompareLatest} disabled={items.length < 2}>
+          Compare latest two scans
+        </button>
+        {items.length < 2 && <span>Complete at least two scans to compare them.</span>}
+      </div>
       <div className="history-stats">
         <div>
           <strong>{items.length}</strong>
